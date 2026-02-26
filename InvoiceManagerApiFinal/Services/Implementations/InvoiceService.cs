@@ -1,13 +1,16 @@
 ﻿using AutoMapper;
-using Azure.Core;
 using InvoiceManagerApi.Common;
 using InvoiceManagerApi.Data;
 using InvoiceManagerApi.Enums;
 using InvoiceManagerApi.Models;
 using InvoiceManagerApi.Services.Interfaces;
 using InvoiceManagerApiFinal.DTOs;
+using InvoiceManagerApiFinal.Services.Implementations;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
+using MigraDoc.DocumentObjectModel.Fields;
+using PdfSharp.Pdf;
+using QuestPDF.Fluent;
+using Document = MigraDoc.DocumentObjectModel.Document;
 
 namespace InvoiceManagerApi.Services.Implementations;
 
@@ -137,14 +140,19 @@ public class InvoiceService : IInvoiceService
 
     public async Task<InvoiceResponseDto?> GetByIdAsync(int id)
     {
-        var invoice = await _context.Invoices
-                        .Include(i => i.Customer)
-                        .Include(i => i.Rows)
-                        .FirstOrDefaultAsync(i => i.DeletedAt == null && i.Id == id);
-
-        if (invoice is null) new KeyNotFoundException($"Invoice by id {id} doesn't exist");
+        Invoice invoice = await GetInvoiceByIdAsync(id);
 
         return _mapper.Map<InvoiceResponseDto>(invoice);
+    }
+
+    public async Task<byte[]> GetInvoicePdfAsync(int id)
+    {
+       
+        var invoice = await GetInvoiceByIdAsync(id);
+
+        var document = new InvoicePdfDocument(invoice);
+
+        return document.GeneratePdf();
     }
 
     public async Task<InvoiceResponseDto?> StatusChangeAsync(int id, InvoiceStatusChangeRequest request)
@@ -195,5 +203,17 @@ public class InvoiceService : IInvoiceService
 
             _ => query.OrderByDescending(i => i.CreatedAt),
         };
+    }
+
+    private async Task<Invoice> GetInvoiceByIdAsync(int id)
+    {
+        var invoice = await _context.Invoices
+                        .Include(i => i.Customer)
+                        .Include(i => i.Rows)
+                        .FirstOrDefaultAsync(i => i.DeletedAt == null && i.Id == id);
+
+        if (invoice is null) throw new KeyNotFoundException($"Invoice by id {id} doesn't exist");
+
+        return invoice!;
     }
 }

@@ -3,6 +3,7 @@ using InvoiceManagerApiFinal.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 builder.Services.AddSwagger()
     .AddIdentityAndDb()

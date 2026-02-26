@@ -1,5 +1,6 @@
 ﻿using InvoiceManagerApi.Common;
 using InvoiceManagerApi.Models;
+using InvoiceManagerApi.Services.Implementations;
 using InvoiceManagerApi.Services.Interfaces;
 using InvoiceManagerApiFinal.DTOs;
 using Microsoft.AspNetCore.Http;
@@ -67,6 +68,20 @@ public class InvoiceController : ControllerBase
     }
 
     /// <summary>
+    /// Converts invoice into downloadable pdf format
+    /// </summary>
+    /// <param name="id">Id of invoice you want to get</param>
+    /// <returns>File to be downloaded</returns>
+    [HttpGet("{id}/pdf")]
+    public async Task<IActionResult> DownloadInvoicePdf(int id)
+    {
+
+        var pdfBytes = await _service.GetInvoicePdfAsync(id);
+
+        return File(pdfBytes, "application/pdf", $"invoice-{id}.pdf");
+    }
+
+    /// <summary>
     /// Retrieves invoices by related customer's identifier.
     /// </summary>
     /// <param name="customerId">The unique identifier of the related customer.</param>
@@ -78,7 +93,7 @@ public class InvoiceController : ControllerBase
         var invoices = await _service.GetByCustomerIdAsync(customerId);
         return Ok(ApiResponse<IEnumerable<InvoiceResponseDto>>.SuccessResponse(invoices));
     }
-
+    
     /// <summary>
     /// Creates a new invoice.
     /// </summary>
